@@ -40,6 +40,7 @@ from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 import stat
 import ctypes
 from ctypes import wintypes
+from datetime import datetime
 
 # Datos de conexión
 usuario = 'alfredo'
@@ -89,6 +90,69 @@ except Exception as e:
     print(f"No se pudo listar '{directorio_salida}': {e}")
 dsn = oracledb.makedsn(host, puerto, sid=sid)
 conn = oracledb.connect(user=usuario, password=contrasena, dsn=dsn)
+
+def convertir_fechas_a_formato_bc(df):
+    """
+    Convierte las columnas de fecha del DataFrame al formato dd/mm/yyyy requerido por Business Central.
+    """
+    # Patrones de columnas que probablemente contengan fechas
+    patrones_fecha = [
+        'FEC', 'DATE', 'FECHA', 'FECHPEDI', 'FECHSERV', 'FEC_ALTA', 'FEC_MODI'
+    ]
+    
+    try:
+        for columna in df.columns:
+            # Verificar si la columna parece ser una fecha
+            es_fecha = any(patron in columna.upper() for patron in patrones_fecha)
+            
+            if es_fecha:
+                print(f"  - Procesando columna de fecha: {columna}")
+                try:
+                    # Convertir a datetime y luego al formato dd/mm/yyyy
+                    df[columna] = pd.to_datetime(df[columna], errors='coerce')
+                    df[columna] = df[columna].dt.strftime('%d/%m/%Y')
+                    print(f"    Convertida al formato dd/mm/yyyy")
+                except Exception as e:
+                    print(f"    Error convirtiendo {columna}: {e}")
+                    # Si falla la conversión, intentar convertir solo las fechas válidas
+                    try:
+                        # Para fechas que ya están en formato string
+                        df[columna] = df[columna].apply(lambda x: convertir_fecha_string(x) if pd.notna(x) else x)
+                    except Exception as e2:
+                        print(f"    Error en conversión alternativa: {e2}")
+    except Exception as e:
+        print(f"Error general en conversión de fechas: {e}")
+    
+    return df
+
+def convertir_fecha_string(fecha_str):
+    """
+    Convierte una fecha en formato string al formato dd/mm/yyyy.
+    """
+    if pd.isna(fecha_str) or fecha_str == '':
+        return fecha_str
+    
+    try:
+        # Intentar diferentes formatos de entrada
+        formatos_entrada = [
+            '%Y-%m-%d %H:%M:%S',  # 2023-02-01 09:00:00
+            '%Y-%m-%d',           # 2023-02-01
+            '%d/%m/%Y',           # 01/02/2023 (ya está en formato correcto)
+            '%m/%d/%Y',           # 02/01/2023
+        ]
+        
+        for formato in formatos_entrada:
+            try:
+                fecha_obj = datetime.strptime(str(fecha_str), formato)
+                return fecha_obj.strftime('%d/%m/%Y')
+            except ValueError:
+                continue
+        
+        # Si no coincide con ningún formato, devolver el original
+        return fecha_str
+        
+    except Exception:
+        return fecha_str
 
 # Utilidad para limpiar formatos de un Excel existente
 def limpiar_excel(ruta_entrada: str, ruta_salida: str):
@@ -163,6 +227,11 @@ for i in range(1, len(bloques), 2):
     print(f"Ejecutando: {nombre}")
     try:
         df = pd.read_sql(consulta_limpia, conn)
+        
+        # Convertir fechas al formato requerido por Business Central
+        print(f"  Convirtiendo fechas al formato dd/mm/yyyy...")
+        df = convertir_fechas_a_formato_bc(df)
+        
         ruta_excel = os.path.join(directorio_salida, f"{nombre}.xlsx")
 
         # Genera Excel básico con pandas (más estable)
