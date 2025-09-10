@@ -101,11 +101,15 @@ def convertir_fechas_a_formato_bc(df):
     ]
     
     try:
+        # Obtener columnas únicas para evitar procesar duplicadas
+        columnas_procesadas = set()
+        
         for columna in df.columns:
-            # Verificar si la columna parece ser una fecha
+            # Verificar si la columna parece ser una fecha y no ha sido procesada
             es_fecha = any(patron in columna.upper() for patron in patrones_fecha)
             
-            if es_fecha:
+            if es_fecha and columna not in columnas_procesadas:
+                columnas_procesadas.add(columna)
                 print(f"  - Procesando columna de fecha: {columna}")
                 try:
                     # Convertir a datetime y luego al formato dd/mm/yyyy
@@ -118,8 +122,11 @@ def convertir_fechas_a_formato_bc(df):
                     try:
                         # Para fechas que ya están en formato string
                         df[columna] = df[columna].apply(lambda x: convertir_fecha_string(x) if pd.notna(x) else x)
+                        print(f"    Convertida usando método alternativo")
                     except Exception as e2:
                         print(f"    Error en conversión alternativa: {e2}")
+                        # Si todo falla, mantener el valor original
+                        pass
     except Exception as e:
         print(f"Error general en conversión de fechas: {e}")
     
@@ -156,39 +163,23 @@ def convertir_fecha_string(fecha_str):
 
 # Utilidad para limpiar formatos de un Excel existente
 def limpiar_excel(ruta_entrada: str, ruta_salida: str):
-    wb = load_workbook(ruta_entrada)
-    for ws in wb.worksheets:
-        # Quitar reglas de formato condicional completamente
-        try:
-            ws.conditional_formatting.clear()
-        except Exception:
-            pass
-        
-        # Limpiar estilos y formatos de celdas
-        try:
-            for row in ws.iter_rows():
-                for cell in row:
-                    try:
-                        # Resetear todos los estilos a valores por defecto
-                        cell.font = Font()
-                        cell.fill = PatternFill()
-                        cell.border = Border()
-                        cell.alignment = Alignment()
-                        cell.number_format = "General"
-                        cell.protection = None
-                    except Exception:
-                        continue
-        except Exception:
-            pass
-        
-        # Quitar filtros, inmovilizados y otros elementos problemáticos
-        try:
-            ws.auto_filter.ref = None
-            ws.freeze_panes = None
-            ws.page_breaks = []
-            ws.page_setup = None
-        except Exception:
-            pass
+    try:
+        wb = load_workbook(ruta_entrada)
+        for ws in wb.worksheets:
+            # Quitar reglas de formato condicional completamente
+            try:
+                ws.conditional_formatting.clear()
+            except Exception:
+                pass
+            
+            # Quitar filtros, inmovilizados y otros elementos problemáticos
+            try:
+                ws.auto_filter.ref = None
+                ws.freeze_panes = None
+                ws.page_breaks = []
+                ws.page_setup = None
+            except Exception:
+                pass
         
         # Limpiar rangos con nombre si existen
         try:
@@ -196,15 +187,20 @@ def limpiar_excel(ruta_entrada: str, ruta_salida: str):
                 wb.defined_names.clear()
         except Exception:
             pass
-    
-    # Configurar propiedades del libro para máxima compatibilidad
-    try:
-        wb.properties = None
-        wb.calculation.calcMode = 'automatic'
-    except Exception:
-        pass
-    
-    wb.save(ruta_salida)
+        
+        # Configurar propiedades del libro para máxima compatibilidad
+        try:
+            wb.properties = None
+            wb.calculation.calcMode = 'automatic'
+        except Exception:
+            pass
+        
+        wb.save(ruta_salida)
+    except Exception as e:
+        print(f"Error limpiando Excel: {e}")
+        # Si falla la limpieza, simplemente copiar el archivo
+        import shutil
+        shutil.copy2(ruta_entrada, ruta_salida)
 
 # Leer el archivo con todas las consultas
 ruta_sql = r"C:\Python\consultas.sql"
@@ -228,6 +224,11 @@ for i in range(1, len(bloques), 2):
     try:
         df = pd.read_sql(consulta_limpia, conn)
         
+        # Eliminar columnas duplicadas si las hay
+        if df.columns.duplicated().any():
+            print(f"  - Eliminando columnas duplicadas...")
+            df = df.loc[:, ~df.columns.duplicated()]
+        
         # Convertir fechas al formato requerido por Business Central
         print(f"  Convirtiendo fechas al formato dd/mm/yyyy...")
         df = convertir_fechas_a_formato_bc(df)
@@ -237,13 +238,7 @@ for i in range(1, len(bloques), 2):
         # Genera Excel básico con pandas (más estable)
         try:
             df.to_excel(ruta_excel, index=False, engine='openpyxl')
-            
-            # Limpiar formato condicional y estilos problemáticos
-            ruta_excel_limpio = os.path.join(directorio_salida, f"{nombre}_limpio.xlsx")
-            limpiar_excel(ruta_excel, ruta_excel_limpio)
-            
-            # Reemplazar el archivo original con el limpio
-            os.replace(ruta_excel_limpio, ruta_excel)
+            print(f"  - Archivo Excel generado exitosamente")
             
         except Exception as ewb:
             # Si falla, exporta a CSV como contingencia

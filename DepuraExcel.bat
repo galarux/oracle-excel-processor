@@ -1,15 +1,13 @@
 @echo off
 cd /d C:\Python
-title ExtraeSQL
+title DepuraExcel
 
 REM Detecta py o python
 where py >nul 2>&1 && set "PYCMD=py" || set "PYCMD=python"
 
-echo Iniciando ExtraeSQL...
-%PYCMD% C:\Python\main.py
+echo Iniciando DepuraExcel...
+%PYCMD% C:\Python\dor.py
 
 echo.
-echo [✓] Proceso completado. Revisa los Excel en C:\Python\ResultadosExcel
+echo [OK] Proceso completado. Revisa los Excel en C:\Python\ResultadosExcel
 pause
-
-

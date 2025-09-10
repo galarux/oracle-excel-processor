@@ -23,11 +23,15 @@ def convertir_fechas_a_formato_bc(df):
     ]
     
     try:
+        # Obtener columnas únicas para evitar procesar duplicadas
+        columnas_procesadas = set()
+        
         for columna in df.columns:
-            # Verificar si la columna parece ser una fecha
+            # Verificar si la columna parece ser una fecha y no ha sido procesada
             es_fecha = any(patron in columna.upper() for patron in patrones_fecha)
             
-            if es_fecha:
+            if es_fecha and columna not in columnas_procesadas:
+                columnas_procesadas.add(columna)
                 print(f"  - Procesando columna de fecha: {columna}")
                 try:
                     # Convertir a datetime y luego al formato dd/mm/yyyy

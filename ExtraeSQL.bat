@@ -9,7 +9,5 @@ echo Iniciando ExtraeSQL...
 %PYCMD% C:\Python\main.py
 
 echo.
-echo [✓] Proceso completado. Revisa los Excel en C:\Python\ResultadosExcel
+echo [OK] Proceso completado. Revisa los Excel en C:\Python\ResultadosExcel
 pause
-
-
