@@ -49,7 +49,7 @@ host = '192.168.106.59'
 puerto = '1521'
 sid = 'enteco'
 
-directorio_salida = r'C:\Python\ResultadosExcel'
+directorio_salida = r'\\192.168.106.56\ficheros'
 os.makedirs(directorio_salida, exist_ok=True)
 
 # Limpia Excel antiguos en el directorio de salida
@@ -224,10 +224,10 @@ for i in range(1, len(bloques), 2):
     try:
         df = pd.read_sql(consulta_limpia, conn)
         
-        # Eliminar columnas duplicadas si las hay
+        # Renombrar columnas duplicadas con sufijos _1, _2, etc.
         if df.columns.duplicated().any():
-            print(f"  - Eliminando columnas duplicadas...")
-            df = df.loc[:, ~df.columns.duplicated()]
+            print(f"  - Renombrando columnas duplicadas...")
+            df.columns = pd.io.common.dedup_names(df.columns, is_potential_multiindex=False)
         
         # Convertir fechas al formato requerido por Business Central
         print(f"  Convirtiendo fechas al formato dd/mm/yyyy...")

@@ -4,7 +4,7 @@ import glob
 from datetime import datetime
 
 # Constante para la ruta donde buscar archivos Excel
-RUTA_ARCHIVOS = r"C:\Python\ResultadosExcel"
+RUTA_ARCHIVOS = r"\\192.168.106.56\ficheros"
 
 # Lista de archivos específicos para procesar (comentado para procesar todos)
 # ARCHIVOS_ESPECIFICOS = [
