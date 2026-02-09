@@ -50,7 +50,27 @@ puerto = '1521'
 sid = 'enteco'
 
 directorio_salida = r'\\192.168.106.56\ficheros'
-os.makedirs(directorio_salida, exist_ok=True)
+try:
+    # Verificar si la ruta de red es accesible
+    if not os.path.exists(directorio_salida):
+        print(f"ADVERTENCIA: La ruta de red {directorio_salida} no es accesible.")
+        print("Por favor, verifica que:")
+        print("  1. El servidor está disponible")
+        print("  2. Tienes credenciales correctas para acceder a la ruta")
+        print("  3. Puedes acceder manualmente desde el Explorador de Windows")
+        print("\nIntentando crear el directorio...")
+    os.makedirs(directorio_salida, exist_ok=True)
+    print(f"Directorio de salida configurado: {directorio_salida}")
+except OSError as e:
+    print(f"ERROR: No se puede acceder a la ruta de red: {directorio_salida}")
+    print(f"Detalle del error: {e}")
+    print("\nPor favor:")
+    print("  1. Abre el Explorador de Windows")
+    print(f"  2. Navega a: {directorio_salida}")
+    print("  3. Introduce las credenciales si se solicitan")
+    print("  4. Marca 'Recordar credenciales' si aparece la opción")
+    print("  5. Vuelve a ejecutar el script")
+    raise
 
 # Limpia Excel antiguos en el directorio de salida
 MOVEFILE_DELAY_UNTIL_REBOOT = 0x00000004
@@ -203,7 +223,9 @@ def limpiar_excel(ruta_entrada: str, ruta_salida: str):
         shutil.copy2(ruta_entrada, ruta_salida)
 
 # Leer el archivo con todas las consultas
-ruta_sql = r"C:\Python\consultas.sql"
+# Usar la ruta del propio script como base
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ruta_sql = os.path.join(BASE_DIR, "consultas.sql")
 with open(ruta_sql, "r", encoding="utf-8") as f:
     contenido = f.read()
 

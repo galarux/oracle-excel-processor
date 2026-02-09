@@ -1,13 +1,23 @@
 @echo off
-cd /d C:\Python
+cd /d "%~dp0"
 title DepuraExcel
 
-REM Detecta py o python
-where py >nul 2>&1 && set "PYCMD=py" || set "PYCMD=python"
+REM Usar Python del entorno virtual directamente
+set "PYTHON_EXE=%~dp0.venv\Scripts\python.exe"
+if not exist "%PYTHON_EXE%" (
+    echo ERROR: No se encuentra el entorno virtual en .venv
+    pause
+    exit /b 1
+)
 
 echo Iniciando DepuraExcel...
-%PYCMD% C:\Python\dor.py
+"%PYTHON_EXE%" "%~dp0dor.py"
+if errorlevel 1 (
+    echo ERROR en la ejecucion de dor.py
+    pause
+    exit /b 1
+)
 
 echo.
-echo [OK] Proceso completado. Revisa los Excel en C:\Python\ResultadosExcel
+echo [OK] Proceso completado. Revisa los Excel en "%~dp0ResultadosExcel"
 pause
