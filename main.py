@@ -1,38 +1,6 @@
+import configparser
 import oracledb
 import os
-
-# Intentar inicializar Oracle Client en modo thick
-try:
-    # Buscar Oracle Instant Client en ubicaciones comunes
-    posibles_rutas = [
-        r"C:\oracle\instantclient_19_15",
-        r"C:\oracle\instantclient_21_8", 
-        r"C:\oracle\instantclient_23_5",
-        r"C:\instantclient_19_15",
-        r"C:\instantclient_21_8",
-        r"C:\instantclient_23_5",
-        os.path.join(os.environ.get('ORACLE_HOME', ''), 'bin'),
-        os.path.join(os.environ.get('ORACLE_HOME', ''), 'lib')
-    ]
-    
-    cliente_inicializado = False
-    for ruta in posibles_rutas:
-        if os.path.exists(ruta):
-            try:
-                oracledb.init_oracle_client(lib_dir=ruta)
-                print(f"Oracle Client inicializado desde: {ruta}")
-                cliente_inicializado = True
-                break
-            except Exception as e:
-                print(f"No se pudo inicializar desde {ruta}: {e}")
-                continue
-    
-    if not cliente_inicializado:
-        print("No se encontró Oracle Instant Client. Intentando modo thin...")
-        # Si no se puede inicializar el cliente, continuar en modo thin
-except Exception as e:
-    print(f"Error inicializando Oracle Client: {e}")
-    print("Continuando en modo thin...")
 import pandas as pd
 import re
 from openpyxl import Workbook, load_workbook
@@ -42,14 +10,98 @@ import ctypes
 from ctypes import wintypes
 from datetime import datetime
 
-# Datos de conexión
-usuario = 'alfredo'
-contrasena = '9'
-host = '192.168.106.59'
-puerto = '1521'
-sid = 'enteco'
+FECHA_VACIA_BC = datetime(1753, 1, 1).date()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-directorio_salida = r'\\192.168.106.56\ficheros'
+
+def cargar_configuracion():
+    config = configparser.ConfigParser()
+    ruta_config = os.path.join(BASE_DIR, "config.ini")
+
+    if not os.path.exists(ruta_config):
+        raise FileNotFoundError(
+            f"No se encuentra el archivo de configuración: {ruta_config}"
+        )
+
+    config.read(ruta_config, encoding="utf-8")
+
+    for seccion in ("oracle", "paths"):
+        if not config.has_section(seccion):
+            raise KeyError(f"Falta la sección [{seccion}] en {ruta_config}")
+
+    return config
+
+
+def get_config_value(config, seccion, clave):
+    valor = config.get(seccion, clave, fallback="").strip()
+    if not valor:
+        raise ValueError(f"Falta la clave '{clave}' en la sección [{seccion}] de config.ini")
+    return valor
+
+
+def get_optional_config_value(config, seccion, clave):
+    if not config.has_section(seccion):
+        return ""
+    return config.get(seccion, clave, fallback="").strip()
+
+
+def inicializar_oracle_client(config):
+    ruta_configurada = (
+        os.environ.get("ORACLE_CLIENT_LIB_DIR", "").strip()
+        or get_optional_config_value(config, "oracle", "oracle_client_lib_dir")
+    )
+
+    posibles_rutas = []
+    if ruta_configurada:
+        posibles_rutas.append(ruta_configurada)
+
+    posibles_rutas.extend([
+        r"C:\oracle\instantclient_19_15",
+        r"C:\oracle\instantclient_21_8",
+        r"C:\oracle\instantclient_23_5",
+        r"C:\instantclient_19_15",
+        r"C:\instantclient_21_8",
+        r"C:\instantclient_23_5",
+    ])
+
+    oracle_home = os.environ.get("ORACLE_HOME", "").strip()
+    if oracle_home:
+        posibles_rutas.extend([
+            oracle_home,
+            os.path.join(oracle_home, "bin"),
+            os.path.join(oracle_home, "lib"),
+        ])
+
+    rutas_vistas = set()
+    for ruta in posibles_rutas:
+        ruta_normalizada = os.path.normpath(ruta)
+        if not ruta or ruta_normalizada in rutas_vistas:
+            continue
+        rutas_vistas.add(ruta_normalizada)
+
+        if os.path.exists(ruta_normalizada):
+            try:
+                oracledb.init_oracle_client(lib_dir=ruta_normalizada)
+                print(f"Oracle Client inicializado desde: {ruta_normalizada}")
+                return True
+            except Exception as e:
+                print(f"No se pudo inicializar desde {ruta_normalizada}: {e}")
+
+    print("No se encontró Oracle Instant Client. Intentando modo thin...")
+    return False
+
+
+config = cargar_configuracion()
+inicializar_oracle_client(config)
+
+# Datos de conexión
+usuario = get_config_value(config, 'oracle', 'usuario')
+contrasena = get_config_value(config, 'oracle', 'contrasena')
+host = get_config_value(config, 'oracle', 'host')
+puerto = get_config_value(config, 'oracle', 'puerto')
+sid = get_config_value(config, 'oracle', 'sid')
+
+directorio_salida = get_config_value(config, 'paths', 'directorio_salida')
 try:
     # Verificar si la ruta de red es accesible
     if not os.path.exists(directorio_salida):
@@ -72,7 +124,17 @@ except OSError as e:
     print("  5. Vuelve a ejecutar el script")
     raise
 
-# Limpia Excel antiguos en el directorio de salida
+dsn = oracledb.makedsn(host, puerto, sid=sid)
+try:
+    conn = oracledb.connect(user=usuario, password=contrasena, dsn=dsn)
+except oracledb.NotSupportedError as e:
+    raise RuntimeError(
+        "No se puede conectar en modo thin a esta version de Oracle. "
+        "Instala Oracle Instant Client y define ORACLE_CLIENT_LIB_DIR "
+        "o la clave opcional 'oracle_client_lib_dir' en [oracle] dentro de config.ini."
+    ) from e
+
+# Limpia Excel antiguos en el directorio de salida solo tras conectar correctamente
 MOVEFILE_DELAY_UNTIL_REBOOT = 0x00000004
 MoveFileExW = ctypes.windll.kernel32.MoveFileExW
 MoveFileExW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD]
@@ -108,8 +170,6 @@ try:
                         print(f"No se pudo eliminar ni renombrar '{ruta_archivo}': {e1} | {e2}")
 except Exception as e:
     print(f"No se pudo listar '{directorio_salida}': {e}")
-dsn = oracledb.makedsn(host, puerto, sid=sid)
-conn = oracledb.connect(user=usuario, password=contrasena, dsn=dsn)
 
 def convertir_fechas_a_formato_bc(df):
     """
@@ -134,6 +194,7 @@ def convertir_fechas_a_formato_bc(df):
                 try:
                     # Convertir a datetime y luego al formato dd/mm/yyyy
                     df[columna] = pd.to_datetime(df[columna], errors='coerce')
+                    df.loc[df[columna].dt.date == FECHA_VACIA_BC, columna] = pd.NaT
                     df[columna] = df[columna].dt.strftime('%d/%m/%Y')
                     print(f"    Convertida al formato dd/mm/yyyy")
                 except Exception as e:
@@ -171,6 +232,8 @@ def convertir_fecha_string(fecha_str):
         for formato in formatos_entrada:
             try:
                 fecha_obj = datetime.strptime(str(fecha_str), formato)
+                if fecha_obj.date() == FECHA_VACIA_BC:
+                    return ''
                 return fecha_obj.strftime('%d/%m/%Y')
             except ValueError:
                 continue
@@ -229,12 +292,27 @@ ruta_sql = os.path.join(BASE_DIR, "consultas.sql")
 with open(ruta_sql, "r", encoding="utf-8") as f:
     contenido = f.read()
 
-# Separar consultas por el patrón -- nombre: <nombre>
-bloques = re.split(r"--\s*nombre:\s*(\w+)\s*\n", contenido)
+# Separar consultas aceptando tanto "-- nombre: <nombre>" como "-- <nombre>"
+consultas = []
+nombre_actual = None
+lineas_consulta = []
 
-for i in range(1, len(bloques), 2):
-    nombre = bloques[i].strip()
-    consulta = bloques[i+1].strip()
+for linea in contenido.splitlines():
+    match = re.match(r"^\s*--\s*(?:nombre:\s*)?([A-Za-z0-9_]+)\s*$", linea)
+    if match:
+        if nombre_actual and lineas_consulta:
+            consultas.append((nombre_actual, "\n".join(lineas_consulta).strip()))
+        nombre_actual = match.group(1).strip()
+        lineas_consulta = []
+        continue
+
+    if nombre_actual:
+        lineas_consulta.append(linea)
+
+if nombre_actual and lineas_consulta:
+    consultas.append((nombre_actual, "\n".join(lineas_consulta).strip()))
+
+for nombre, consulta in consultas:
     if not consulta:
         continue
 

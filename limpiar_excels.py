@@ -3,6 +3,8 @@ import pandas as pd
 import glob
 from datetime import datetime
 
+FECHA_VACIA_BC = datetime(1753, 1, 1).date()
+
 # Constante para la ruta donde buscar archivos Excel
 RUTA_ARCHIVOS = r"\\192.168.106.56\ficheros"
 
@@ -36,6 +38,7 @@ def convertir_fechas_a_formato_bc(df):
                 try:
                     # Convertir a datetime y luego al formato dd/mm/yyyy
                     df[columna] = pd.to_datetime(df[columna], errors='coerce')
+                    df.loc[df[columna].dt.date == FECHA_VACIA_BC, columna] = pd.NaT
                     df[columna] = df[columna].dt.strftime('%d/%m/%Y')
                     print(f"    Convertida al formato dd/mm/yyyy")
                 except Exception as e:
@@ -70,6 +73,8 @@ def convertir_fecha_string(fecha_str):
         for formato in formatos_entrada:
             try:
                 fecha_obj = datetime.strptime(str(fecha_str), formato)
+                if fecha_obj.date() == FECHA_VACIA_BC:
+                    return ''
                 return fecha_obj.strftime('%d/%m/%Y')
             except ValueError:
                 continue

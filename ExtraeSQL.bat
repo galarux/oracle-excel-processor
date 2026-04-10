@@ -22,9 +22,9 @@ if errorlevel 1 (
 
 echo.
 echo === PASO 2: Limpiando archivos Excel ===
-"%PYTHON_EXE%" "%~dp0dor.py"
+"%PYTHON_EXE%" "%~dp0limpiar_excels.py"
 if errorlevel 1 (
-    echo ERROR en la ejecucion de dor.py
+    echo ERROR en la ejecucion de limpiar_excels.py
     pause
     exit /b 1
 )

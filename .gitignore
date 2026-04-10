@@ -58,6 +58,7 @@ ResultadosExcel/*.to_delete
 
 # Archivos de configuración sensibles (credenciales)
 config.py
+config.ini
 .env
 secrets.txt
 

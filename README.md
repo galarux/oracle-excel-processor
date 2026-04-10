@@ -7,7 +7,7 @@ Este proyecto contiene scripts de Python para extraer datos de una base de datos
 El proyecto incluye dos scripts principales:
 
 - **`main.py`**: Script principal que se conecta a Oracle y ejecuta consultas SQL almacenadas en `consultas.sql`, exportando los resultados a archivos Excel.
-- **`dor.py`**: Script de limpieza que procesa archivos Excel existentes, eliminando formatos problemáticos y convirtiéndolos a formato básico.
+- **`limpiar_excels.py`**: Script de limpieza que procesa archivos Excel existentes, eliminando formatos problemáticos y convirtiéndolos a formato básico.
 
 ## Requisitos
 
@@ -37,13 +37,17 @@ Si no encuentra el cliente, funcionará en modo "thin" (limitado).
 
 ### Base de Datos
 
-Modificar las credenciales en `main.py`:
-```python
-usuario = 'tu_usuario'
-contrasena = 'tu_contraseña'
-host = 'tu_host'
-puerto = '1521'
-sid = 'tu_sid'
+La configuracion se lee desde `config.ini`:
+```ini
+[oracle]
+usuario = tu_usuario
+contrasena = tu_contrasena
+host = tu_host
+puerto = 1521
+sid = tu_sid
+
+[paths]
+directorio_salida = \\servidor\carpeta
 ```
 
 ## Uso
@@ -55,25 +59,23 @@ python main.py
 
 ### Limpiar archivos Excel existentes:
 ```bash
-python dor.py
+python limpiar_excels.py
 ```
 
 ## Archivos de Salida
 
-Los archivos Excel se generan en el directorio `ResultadosExcel/` con nombres descriptivos basados en las consultas SQL.
+Los archivos Excel se generan en la ruta configurada en `config.ini`, actualmente `\\192.168.106.56\ficheros`.
 
 ## Estructura del Proyecto
 
 ```
 ├── main.py              # Script principal de extracción
-├── dor.py               # Script de limpieza de Excel
+├── limpiar_excels.py    # Script de limpieza de Excel
 ├── consultas.sql        # Consultas SQL a ejecutar
 ├── requirements.txt     # Dependencias Python
 ├── .gitignore          # Archivos a ignorar en Git
 ├── README.md           # Este archivo
-└── ResultadosExcel/    # Directorio de archivos Excel generados
-    ├── *.xlsx          # Archivos de resultados
-    └── ...
+└── config.ini          # Configuracion local de Oracle y ruta de salida
 ```
 
 ## Notas

@@ -11,13 +11,13 @@ if not exist "%PYTHON_EXE%" (
 )
 
 echo Iniciando DepuraExcel...
-"%PYTHON_EXE%" "%~dp0dor.py"
+"%PYTHON_EXE%" "%~dp0limpiar_excels.py"
 if errorlevel 1 (
-    echo ERROR en la ejecucion de dor.py
+    echo ERROR en la ejecucion de limpiar_excels.py
     pause
     exit /b 1
 )
 
 echo.
-echo [OK] Proceso completado. Revisa los Excel en "%~dp0ResultadosExcel"
+echo [OK] Proceso completado. Revisa los Excel en "\\192.168.106.56\ficheros"
 pause

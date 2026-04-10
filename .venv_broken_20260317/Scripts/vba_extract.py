@@ -1,4 +1,4 @@
-#!C:\Users\Usuario\OneDrive - GALARUX SOFTWARE AND CONSULTING S.L\ENTECO\MIGRACION PLANIFICACION\PY - Importar Pedidos Internos\.venv311\Scripts\python.exe
+#!C:\Users\danie\OneDrive - DANIEL OTON RUS\ENTECO\MIGRACION PLANIFICACION\PY - Importar Pedidos Internos\.venv\Scripts\python.exe
 
 ##############################################################################
 #
