@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(\".venv/Scripts/python.exe\" -m pip list --format=freeze)",
+      "Bash(\".venv/Scripts/python.exe\" -m pip uninstall -y pandas xlsxwriter numpy python-dateutil pytz tzdata six)",
+      "Bash(\".venv/Scripts/python.exe\" -m pip install --force-reinstall --no-deps pytz==2026.1.post1)",
+      "Bash(\".venv/Scripts/python.exe\" -m pip show pytz)",
+      "Bash(\".venv/Scripts/python.exe\" -m pip uninstall -y tzdata six)",
+      "Bash(\".venv/Scripts/python.exe\" -c \"import oracledb, openpyxl; from openpyxl.cell import WriteOnlyCell; print\\('OK', oracledb.__version__, openpyxl.__version__\\)\")",
+      "Bash(\".venv/Scripts/python.exe\" -c \"import ast; ast.parse\\(open\\('main.py', encoding='utf-8'\\).read\\(\\)\\); print\\('sintaxis OK'\\)\")",
+      "Bash(\".venv/Scripts/python.exe\" -c \"import ast; ast.parse\\(open\\('main.py', encoding='utf-8'\\).read\\(\\)\\); print\\('OK'\\)\")",
+      "Bash(.venv/Scripts/python.exe -m pip uninstall -y openpyxl)",
+      "Bash(.venv/Scripts/python.exe -m pip install xlsxwriter==3.2.0)",
+      "Bash(.venv/Scripts/python.exe -c \"import ast; ast.parse\\(open\\('main.py', encoding='utf-8'\\).read\\(\\)\\); print\\('OK'\\)\")"
+    ]
+  }
+}

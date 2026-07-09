@@ -12,19 +12,9 @@ if not exist "%PYTHON_EXE%" (
 
 echo Iniciando ExtraeSQL...
 echo.
-echo === PASO 1: Extrayendo datos de Oracle ===
 "%PYTHON_EXE%" "%~dp0main.py"
 if errorlevel 1 (
     echo ERROR en la ejecucion de main.py
-    pause
-    exit /b 1
-)
-
-echo.
-echo === PASO 2: Limpiando archivos Excel ===
-"%PYTHON_EXE%" "%~dp0limpiar_excels.py"
-if errorlevel 1 (
-    echo ERROR en la ejecucion de limpiar_excels.py
     pause
     exit /b 1
 )
